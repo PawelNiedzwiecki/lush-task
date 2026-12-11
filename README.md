@@ -26,6 +26,12 @@ Requirements: Node.js and Docker.
    docker compose up -d
    ```
 
+   I used colima to start VM for the Docker by
+
+   ```sh
+   colima start
+   ```
+
 4. Generate the Prisma client and Pothos types (output goes to `generated/`, which is gitignored):
 
    ```sh
