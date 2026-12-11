@@ -1,17 +1,9 @@
 import { builder } from "../builder";
 import { prisma } from "../db";
 import { mapPrismaError } from "../errors";
-import { addTaskSchema } from "../schemas";
+import { addTaskSchema, updateTaskSchema } from "../schemas";
 import { addTask } from "../services/tasks";
 import { idSchema, parseInput } from "../validation";
-
-const AddTaskInput = builder.inputType("AddTaskInput", {
-  description: "Fields for creating a task.",
-  fields: (t) => ({
-    listId: t.id({ required: true, description: "List to add the task to." }),
-    title: t.string({ required: true, description: "What needs doing." }),
-  }),
-});
 
 builder.queryField("task", (t) =>
   t.prismaField({
@@ -27,6 +19,14 @@ builder.queryField("task", (t) =>
   }),
 );
 
+const AddTaskInput = builder.inputType("AddTaskInput", {
+  description: "Fields for creating a task.",
+  fields: (t) => ({
+    listId: t.id({ required: true, description: "List to add the task to." }),
+    title: t.string({ required: true, description: "What needs doing." }),
+  }),
+});
+
 builder.mutationField("addTask", (t) =>
   t.prismaField({
     type: "Task",
@@ -36,6 +36,29 @@ builder.mutationField("addTask", (t) =>
       const input = parseInput(addTaskSchema, args.input);
       const id = await addTask(input);
       return prisma.task.findUniqueOrThrow({ ...query, where: { id } });
+    },
+  }),
+);
+
+const UpdateTaskInput = builder.inputType("UpdateTaskInput", {
+  description: "Fields for updating a task. Only the fields you send change.",
+  fields: (t) => ({
+    id: t.id({ required: true, description: "Task to update." }),
+    title: t.string({ description: "New title." }),
+    completed: t.boolean({ description: "New completion status." }),
+  }),
+});
+
+builder.mutationField("updateTask", (t) =>
+  t.prismaField({
+    type: "Task",
+    description: "Update the title and/or completion status of a task.",
+    args: { input: t.arg({ type: UpdateTaskInput, required: true }) },
+    resolve: (query, _root, args) => {
+      const { id, title, completed } = parseInput(updateTaskSchema, args.input);
+      return prisma.task
+        .update({ ...query, where: { id }, data: { title, completed } })
+        .catch((error) => mapPrismaError(error, "Task", id));
     },
   }),
 );
