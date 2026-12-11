@@ -12,6 +12,12 @@ datasource db {
   provider = "postgresql"
 }
 
+generator pothos {
+  provider     = "prisma-pothos-types"
+  output       = "../generated/pothos.ts"
+  clientOutput = "./prisma"
+}
+
 model TaskList {
   id        String   @id @default(cuid())
   title     String
