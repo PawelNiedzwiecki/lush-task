@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "typecheck": "tsc --noEmit",
+    "tsc": "tsc --noEmit",
     "test": "vitest run",
     "check": "biome check .",
     "fix": "biome check --write ."

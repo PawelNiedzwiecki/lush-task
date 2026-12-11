@@ -61,5 +61,5 @@ Requirements: Node.js and Docker.
 | Command             | What it does                       |
 | ------------------- | ---------------------------------- |
 | `npm run dev`       | Run the server with file watching  |
-| `npm run typecheck` | Type-check without emitting files  |
+| `npm run tsc`       | Type-check without emitting files  |
 | `npm test`          | Run tests with Vitest              |
