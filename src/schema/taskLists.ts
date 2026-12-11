@@ -24,3 +24,15 @@ builder.mutationField("addTaskList", (t) =>
     },
   }),
 );
+
+builder.queryField("taskLists", (t) =>
+  t.prismaField({
+    type: ["TaskList"],
+    description: "All task lists, oldest first.",
+    resolve: (query) =>
+      prisma.taskList.findMany({
+        ...query,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+  }),
+);
