@@ -2,6 +2,8 @@ import { createServer } from 'node:http';
 import { createYoga } from 'graphql-yoga';
 import { builder } from './builder';
 
+import './schema/types';
+
 builder.queryType({
   fields: (t) => ({ health: t.string({ resolve: () => 'ok' }) }),
 });
