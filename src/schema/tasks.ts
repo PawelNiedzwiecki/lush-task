@@ -1,8 +1,9 @@
 import { builder } from "../builder";
 import { prisma } from "../db";
+import { mapPrismaError } from "../errors";
 import { addTaskSchema } from "../schemas";
 import { addTask } from "../services/tasks";
-import { parseInput } from "../validation";
+import { idSchema, parseInput } from "../validation";
 
 const AddTaskInput = builder.inputType("AddTaskInput", {
   description: "Fields for creating a task.",
@@ -11,6 +12,20 @@ const AddTaskInput = builder.inputType("AddTaskInput", {
     title: t.string({ required: true, description: "What needs doing." }),
   }),
 });
+
+builder.queryField("task", (t) =>
+  t.prismaField({
+    type: "Task",
+    description: "A single task by id.",
+    args: { id: t.arg.id({ required: true }) },
+    resolve: (query, _root, args) => {
+      const id = parseInput(idSchema, args.id);
+      return prisma.task
+        .findUniqueOrThrow({ ...query, where: { id } })
+        .catch((error) => mapPrismaError(error, "Task", id));
+    },
+  }),
+);
 
 builder.mutationField("addTask", (t) =>
   t.prismaField({
