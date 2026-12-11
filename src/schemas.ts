@@ -1,6 +1,11 @@
 import { z } from "zod";
-import { titleSchema } from "./validation";
+import { idSchema, titleSchema } from "./validation";
 
 export const addTaskListSchema = z.object({
+  title: titleSchema,
+});
+
+export const addTaskSchema = z.object({
+  listId: idSchema,
   title: titleSchema,
 });
