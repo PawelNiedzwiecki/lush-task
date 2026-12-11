@@ -22,6 +22,7 @@ model TaskList {
   id        String   @id @default(cuid())
   title     String
   createdAt DateTime @default(now())
+  revision  Int      @default(0)
   tasks     Task[]
 }
 
