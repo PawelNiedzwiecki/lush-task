@@ -1,7 +1,8 @@
 import { builder } from "../builder";
 import { prisma } from "../db";
+import { mapPrismaError } from "../errors";
 import { addTaskListSchema } from "../schemas";
-import { parseInput } from "../validation";
+import { idSchema, parseInput } from "../validation";
 
 const AddTaskListInput = builder.inputType("AddTaskListInput", {
   description: "Fields for creating a task list.",
@@ -12,6 +13,18 @@ const AddTaskListInput = builder.inputType("AddTaskListInput", {
     }),
   }),
 });
+
+builder.queryField("taskLists", (t) =>
+  t.prismaField({
+    type: ["TaskList"],
+    description: "All task lists, oldest first.",
+    resolve: (query) =>
+      prisma.taskList.findMany({
+        ...query,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+  }),
+);
 
 builder.mutationField("addTaskList", (t) =>
   t.prismaField({
@@ -25,14 +38,17 @@ builder.mutationField("addTaskList", (t) =>
   }),
 );
 
-builder.queryField("taskLists", (t) =>
+builder.mutationField("deleteTaskList", (t) =>
   t.prismaField({
-    type: ["TaskList"],
-    description: "All task lists, oldest first.",
-    resolve: (query) =>
-      prisma.taskList.findMany({
-        ...query,
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      }),
+    type: "TaskList",
+    description:
+      "Delete a task list and all of its tasks. Returns the deleted list.",
+    args: { id: t.arg.id({ required: true }) },
+    resolve: (query, _root, args) => {
+      const id = parseInput(idSchema, args.id);
+      return prisma.taskList
+        .delete({ ...query, where: { id } })
+        .catch((error) => mapPrismaError(error, "TaskList", id));
+    },
   }),
 );
