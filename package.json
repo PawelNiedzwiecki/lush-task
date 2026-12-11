@@ -6,7 +6,8 @@
     "tsc": "tsc --noEmit",
     "test": "vitest run",
     "check": "biome check .",
-    "fix": "biome check --write ."
+    "fix": "biome check --write .",
+    "db:migrate": "prisma migrate dev && prisma generate"
   },
   "dependencies": {
     "@pothos/core": "^4.18.1",
