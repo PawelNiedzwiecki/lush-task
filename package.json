@@ -4,7 +4,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check": "biome check .",
+    "fix": "biome check --write ."
   },
   "dependencies": {
     "@pothos/core": "^4.18.1",
@@ -17,6 +19,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^24.19.5",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
