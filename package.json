@@ -1,5 +1,11 @@
 {
   "name": "Lush",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
   "dependencies": {
     "@pothos/core": "^4.18.1",
     "@pothos/plugin-prisma": "^4.17.4",
@@ -16,6 +22,5 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  },
-  "type": "module"
+  }
 }
