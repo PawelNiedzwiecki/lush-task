@@ -2,7 +2,7 @@ import { builder } from "../builder";
 import { prisma } from "../db";
 import { mapPrismaError } from "../errors";
 import { addTaskSchema, updateTaskSchema } from "../schemas";
-import { addTask } from "../services/tasks";
+import { addTask, deleteTask } from "../services/tasks";
 import { idSchema, parseInput } from "../validation";
 
 builder.queryField("task", (t) =>
@@ -59,6 +59,23 @@ builder.mutationField("updateTask", (t) =>
       return prisma.task
         .update({ ...query, where: { id }, data: { title, completed } })
         .catch((error) => mapPrismaError(error, "Task", id));
+    },
+  }),
+);
+
+builder.mutationField("deleteTask", (t) =>
+  t.prismaField({
+    type: "Task",
+    description:
+      "Delete a task and close the gap it leaves in its list. Returns the task as it was just before deletion.",
+    args: { id: t.arg.id({ required: true }) },
+    resolve: async (query, _root, args) => {
+      const id = parseInput(idSchema, args.id);
+      const task = await prisma.task
+        .findUniqueOrThrow({ ...query, where: { id } })
+        .catch((error) => mapPrismaError(error, "Task", id));
+      await deleteTask(id);
+      return task;
     },
   }),
 );

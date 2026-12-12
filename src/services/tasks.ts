@@ -1,4 +1,4 @@
-import { withListLocks } from "../locking";
+import { withListLocks, withTaskLocks } from "../locking";
 
 export function addTask(input: {
   listId: string;
@@ -11,5 +11,15 @@ export function addTask(input: {
       select: { id: true },
     });
     return task.id;
+  });
+}
+
+export async function deleteTask(id: string): Promise<void> {
+  await withTaskLocks(id, [], async (tx, task) => {
+    await tx.task.delete({ where: { id } });
+    await tx.task.updateMany({
+      where: { listId: task.listId, position: { gt: task.position } },
+      data: { position: { decrement: 1 } },
+    });
   });
 }

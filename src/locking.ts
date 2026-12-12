@@ -1,6 +1,6 @@
-import type { Prisma } from "../generated/prisma/client";
+import type { Prisma, Task } from "../generated/prisma/client";
 import { prisma } from "./db";
-import { mapPrismaError } from "./errors";
+import { ConflictError, mapPrismaError, NotFoundError } from "./errors";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -21,4 +21,35 @@ export function withListLocks<T>(
     }
     return fn(tx);
   });
+}
+
+const RETRY = Symbol("retry");
+const MAX_ATTEMPTS = 3;
+
+export async function withTaskLocks<T>(
+  taskId: string,
+  extraListIds: string[],
+  fn: (tx: Tx, task: Task) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const found = await prisma.task.findUnique({
+      where: { id: taskId },
+      select: { listId: true },
+    });
+
+    if (!found) throw new NotFoundError("Task", taskId);
+
+    const result = await withListLocks(
+      [found.listId, ...extraListIds],
+      async (tx) => {
+        const task = await tx.task.findUnique({ where: { id: taskId } });
+        if (!task) throw new NotFoundError("Task", taskId);
+        if (task.listId !== found.listId) return RETRY;
+        return fn(tx, task);
+      },
+    );
+
+    if (result !== RETRY) return result;
+  }
+  throw new ConflictError("Task was changed by another request. Try again.");
 }

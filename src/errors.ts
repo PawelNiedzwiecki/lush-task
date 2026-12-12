@@ -1,7 +1,7 @@
 import { GraphQLError } from "graphql";
 import { Prisma } from "../generated/prisma/client";
 
-export type ErrorCode = "NOT_FOUND" | "BAD_USER_INPUT";
+export type ErrorCode = "NOT_FOUND" | "BAD_USER_INPUT" | "CONFLICT";
 
 export type Entity = "Task" | "TaskList";
 
@@ -29,6 +29,12 @@ export type ValidationIssue = { path: string; message: string };
 export class ValidationError extends AppError {
   constructor(issues: ValidationIssue[]) {
     super("Invalid input", "BAD_USER_INPUT", { issues });
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(message, "CONFLICT");
   }
 }
 
