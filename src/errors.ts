@@ -1,7 +1,11 @@
 import { GraphQLError } from "graphql";
 import { Prisma } from "../generated/prisma/client";
 
-export type ErrorCode = "NOT_FOUND" | "BAD_USER_INPUT" | "CONFLICT";
+export type ErrorCode =
+  | "NOT_FOUND"
+  | "BAD_USER_INPUT"
+  | "CONFLICT"
+  | "INVALID_MOVE";
 
 export type Entity = "Task" | "TaskList";
 
@@ -35,6 +39,19 @@ export class ValidationError extends AppError {
 export class ConflictError extends AppError {
   constructor(message: string) {
     super(message, "CONFLICT");
+  }
+}
+
+export class InvalidMoveError extends AppError {
+  constructor(position: number, max: number) {
+    super(
+      `Position ${position} is out of range. Use 0 to ${max}.`,
+      "INVALID_MOVE",
+      {
+        position,
+        max,
+      },
+    );
   }
 }
 

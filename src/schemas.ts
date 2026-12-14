@@ -22,3 +22,9 @@ export const updateTaskSchema = z
       message: "Provide at least one of title or completed",
     },
   );
+
+export const moveTaskSchema = z.object({
+  taskId: idSchema,
+  toListId: idSchema.optional(),
+  position: z.number().int().min(0),
+});

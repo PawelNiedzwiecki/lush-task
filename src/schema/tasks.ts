@@ -1,8 +1,8 @@
 import { builder } from "../builder";
 import { prisma } from "../db";
 import { mapPrismaError } from "../errors";
-import { addTaskSchema, updateTaskSchema } from "../schemas";
-import { addTask, deleteTask } from "../services/tasks";
+import { addTaskSchema, moveTaskSchema, updateTaskSchema } from "../schemas";
+import { addTask, deleteTask, moveTask } from "../services/tasks";
 import { idSchema, parseInput } from "../validation";
 
 builder.queryField("task", (t) =>
@@ -76,6 +76,34 @@ builder.mutationField("deleteTask", (t) =>
         .catch((error) => mapPrismaError(error, "Task", id));
       await deleteTask(id);
       return task;
+    },
+  }),
+);
+
+const MoveTaskInput = builder.inputType("MoveTaskInput", {
+  description: "Where to move a task.",
+  fields: (t) => ({
+    taskId: t.id({ required: true, description: "Task to move." }),
+    toListId: t.id({
+      description: "Destination list. Omit to stay in the same list.",
+    }),
+    position: t.int({
+      required: true,
+      description: "Zero-based index in the destination list after the move.",
+    }),
+  }),
+});
+
+builder.mutationField("moveTask", (t) =>
+  t.prismaField({
+    type: "Task",
+    description:
+      "Move a task within its list, or into another list at a given position.",
+    args: { input: t.arg({ type: MoveTaskInput, required: true }) },
+    resolve: async (query, _root, args) => {
+      const input = parseInput(moveTaskSchema, args.input);
+      const id = await moveTask(input);
+      return prisma.task.findUniqueOrThrow({ ...query, where: { id } });
     },
   }),
 );
