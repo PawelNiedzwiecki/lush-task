@@ -1,5 +1,5 @@
 import { InvalidMoveError } from "../errors";
-import { withListLocks, withTaskLocks } from "../locking";
+import { type Tx, withListLocks, withTaskLocks } from "../locking";
 
 export function addTask(input: {
   listId: string;
@@ -25,6 +25,15 @@ export async function deleteTask(id: string): Promise<void> {
   });
 }
 
+type PositionRange = { gt?: number; gte?: number; lt?: number; lte?: number };
+
+async function shift(tx: Tx, listId: string, range: PositionRange, by: 1 | -1) {
+  await tx.task.updateMany({
+    where: { listId, position: range },
+    data: { position: { increment: by } },
+  });
+}
+
 export async function moveTask(input: {
   taskId: string;
   toListId?: string;
@@ -34,7 +43,9 @@ export async function moveTask(input: {
     input.taskId,
     input.toListId ? [input.toListId] : [],
     async (tx, task) => {
-      if (!input.toListId && input.position === task.position) return task.id;
+      const isTheSameList = !input.toListId || input.toListId === task.listId;
+
+      if (isTheSameList && input.position === task.position) return task.id;
 
       const destinationList = input.toListId ?? task.listId;
 
@@ -42,57 +53,35 @@ export async function moveTask(input: {
         where: { listId: destinationList },
       });
 
-      if (input.toListId && input.toListId !== task.listId) {
+      if (!isTheSameList) {
         if (input.position > listSize)
           throw new InvalidMoveError(input.position, listSize);
 
-        await tx.task.updateMany({
-          where: {
-            listId: task.listId,
-            position: { gt: task.position },
-          },
-          data: {
-            position: { decrement: 1 },
-          },
-        });
-        await tx.task.updateMany({
-          where: {
-            listId: input.toListId,
-            position: { gte: input.position },
-          },
-          data: {
-            position: { increment: 1 },
-          },
-        });
+        await shift(tx, task.listId, { gt: task.position }, -1);
+        await shift(tx, destinationList, { gte: task.position }, 1);
       } else {
         if (input.position > listSize - 1)
           throw new InvalidMoveError(input.position, listSize - 1);
 
         if (input.position < task.position) {
-          await tx.task.updateMany({
-            where: {
-              listId: destinationList,
-              position: { gte: input.position, lt: task.position },
-            },
-            data: {
-              position: { increment: 1 },
-            },
-          });
+          await shift(
+            tx,
+            destinationList,
+            { gte: input.position, lt: task.position },
+            1,
+          );
         } else {
-          await tx.task.updateMany({
-            where: {
-              listId: destinationList,
-              position: { gt: task.position, lte: input.position },
-            },
-            data: {
-              position: { decrement: 1 },
-            },
-          });
+          await shift(
+            tx,
+            destinationList,
+            { gt: task.position, lte: input.position },
+            -1,
+          );
         }
       }
 
-      await tx.task.updateMany({
-        where: { id: input.taskId, listId: task.listId },
+      await tx.task.update({
+        where: { id: input.taskId },
         data: {
           listId: destinationList,
           position: input.position,
