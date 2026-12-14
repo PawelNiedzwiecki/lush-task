@@ -45,3 +45,8 @@ export const tasksArgsSchema = z.object({
   first: z.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
   after: idSchema.optional(),
 });
+
+export const listTasksArgsSchema = tasksArgsSchema.pick({
+  completed: true,
+  first: true,
+});
