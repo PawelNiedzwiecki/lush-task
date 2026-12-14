@@ -1,3 +1,4 @@
+import type { Task } from "../../generated/prisma/client";
 import { InvalidMoveError } from "../errors";
 import { type Tx, withListLocks, withTaskLocks } from "../locking";
 
@@ -34,6 +35,37 @@ async function shift(tx: Tx, listId: string, range: PositionRange, by: 1 | -1) {
   });
 }
 
+async function moveWithinList(tx: Tx, task: Task, position: number) {
+  const listSize = await tx.task.count({
+    where: { listId: task.listId },
+  });
+
+  if (position > listSize - 1)
+    throw new InvalidMoveError(position, listSize - 1);
+
+  if (position < task.position) {
+    await shift(tx, task.listId, { gte: position, lt: task.position }, 1);
+  } else {
+    await shift(tx, task.listId, { gt: task.position, lte: position }, -1);
+  }
+}
+
+async function moveAcrossLists(
+  tx: Tx,
+  task: Task,
+  toListId: string,
+  position: number,
+) {
+  const listSize = await tx.task.count({
+    where: { listId: toListId },
+  });
+
+  if (position > listSize) throw new InvalidMoveError(position, listSize);
+
+  await shift(tx, task.listId, { gt: task.position }, -1);
+  await shift(tx, toListId, { gte: position }, 1);
+}
+
 export async function moveTask(input: {
   taskId: string;
   toListId?: string;
@@ -49,35 +81,10 @@ export async function moveTask(input: {
 
       const destinationList = input.toListId ?? task.listId;
 
-      const listSize = await tx.task.count({
-        where: { listId: destinationList },
-      });
-
-      if (!isTheSameList) {
-        if (input.position > listSize)
-          throw new InvalidMoveError(input.position, listSize);
-
-        await shift(tx, task.listId, { gt: task.position }, -1);
-        await shift(tx, destinationList, { gte: task.position }, 1);
+      if (isTheSameList) {
+        await moveWithinList(tx, task, input.position);
       } else {
-        if (input.position > listSize - 1)
-          throw new InvalidMoveError(input.position, listSize - 1);
-
-        if (input.position < task.position) {
-          await shift(
-            tx,
-            destinationList,
-            { gte: input.position, lt: task.position },
-            1,
-          );
-        } else {
-          await shift(
-            tx,
-            destinationList,
-            { gt: task.position, lte: input.position },
-            -1,
-          );
-        }
+        await moveAcrossLists(tx, task, destinationList, input.position);
       }
 
       await tx.task.update({
