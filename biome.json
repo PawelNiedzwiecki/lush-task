@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "prisma/**/*.ts", "*.ts", "*.json", "!generated"]
+    "includes": [
+      "src/**",
+      "tests/**",
+      "scripts/**",
+      "prisma/**/*.ts",
+      "*.ts",
+      "*.json",
+      "!generated"
+    ]
   },
   "formatter": {
     "enabled": true,

@@ -8,7 +8,8 @@
     "check": "biome check .",
     "fix": "biome check --write .",
     "db:migrate": "prisma migrate dev && prisma generate",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:test:migrate": "DATABASE_URL='postgresql://lush:lush@localhost:5432/lush_test?schema=public' prisma migrate deploy"
   },
   "dependencies": {
     "@pothos/core": "^4.18.1",
