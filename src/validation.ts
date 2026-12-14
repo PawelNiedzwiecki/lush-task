@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { ValidationError } from "./errors";
 
 export function parseInput<S extends z.ZodType>(
@@ -16,11 +16,3 @@ export function parseInput<S extends z.ZodType>(
   }
   return result.data;
 }
-
-export const idSchema = z.string().min(1, "ID must not be empty");
-
-export const titleSchema = z
-  .string()
-  .trim()
-  .min(1, "Title must not be empty")
-  .max(200, "Title must be at most 200 characters");

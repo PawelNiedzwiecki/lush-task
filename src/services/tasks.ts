@@ -1,5 +1,6 @@
-import type { Task } from "../../generated/prisma/client";
-import { InvalidMoveError } from "../errors";
+import type { Prisma, Task } from "../../generated/prisma/client";
+import { prisma } from "../db";
+import { InvalidCursorError, InvalidMoveError, NotFoundError } from "../errors";
 import { type Tx, withListLocks, withTaskLocks } from "../locking";
 
 export function addTask(input: {
@@ -98,4 +99,32 @@ export async function moveTask(input: {
       return task.id;
     },
   );
+}
+
+export async function taskPageFilter(args: {
+  listId: string;
+  completed?: boolean;
+  after?: string;
+}): Promise<Prisma.TaskWhereInput> {
+  const list = await prisma.taskList.findUnique({
+    where: { id: args.listId },
+    select: { id: true },
+  });
+  if (!list) throw new NotFoundError("TaskList", args.listId);
+
+  if (args.after === undefined) {
+    return { listId: args.listId, completed: args.completed };
+  }
+
+  const cursor = await prisma.task.findUnique({
+    where: { id: args.after },
+    select: { listId: true, position: true },
+  });
+  if (!cursor || cursor.listId !== args.listId) throw new InvalidCursorError();
+
+  return {
+    listId: args.listId,
+    completed: args.completed,
+    position: { gt: cursor.position },
+  };
 }

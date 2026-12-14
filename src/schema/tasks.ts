@@ -1,9 +1,20 @@
 import { builder } from "../builder";
 import { prisma } from "../db";
 import { mapPrismaError } from "../errors";
-import { addTaskSchema, moveTaskSchema, updateTaskSchema } from "../schemas";
-import { addTask, deleteTask, moveTask } from "../services/tasks";
-import { idSchema, parseInput } from "../validation";
+import {
+  addTaskSchema,
+  idSchema,
+  moveTaskSchema,
+  tasksArgsSchema,
+  updateTaskSchema,
+} from "../schemas";
+import {
+  addTask,
+  deleteTask,
+  moveTask,
+  taskPageFilter,
+} from "../services/tasks";
+import { parseInput } from "../validation";
 
 builder.queryField("task", (t) =>
   t.prismaField({
@@ -104,6 +115,33 @@ builder.mutationField("moveTask", (t) =>
       const input = parseInput(moveTaskSchema, args.input);
       const id = await moveTask(input);
       return prisma.task.findUniqueOrThrow({ ...query, where: { id } });
+    },
+  }),
+);
+
+builder.queryField("tasks", (t) =>
+  t.prismaField({
+    type: ["Task"],
+    description: "Tasks in a list, in list order, one page at a time.",
+    args: {
+      listId: t.arg.id({ required: true, description: "List to read." }),
+      completed: t.arg.boolean({
+        description: "Only tasks with this completion status.",
+      }),
+      first: t.arg.int({ description: "Page size. Default 20, maximum 100." }),
+      after: t.arg.id({
+        description: "Cursor: the id of the last task on the previous page.",
+      }),
+    },
+    resolve: async (query, _root, args) => {
+      const { first, ...filter } = parseInput(tasksArgsSchema, args);
+      const where = await taskPageFilter(filter);
+      return prisma.task.findMany({
+        ...query,
+        where,
+        orderBy: { position: "asc" },
+        take: first,
+      });
     },
   }),
 );

@@ -5,7 +5,8 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "BAD_USER_INPUT"
   | "CONFLICT"
-  | "INVALID_MOVE";
+  | "INVALID_MOVE"
+  | "INVALID_CURSOR";
 
 export type Entity = "Task" | "TaskList";
 
@@ -51,6 +52,15 @@ export class InvalidMoveError extends AppError {
         position,
         max,
       },
+    );
+  }
+}
+
+export class InvalidCursorError extends AppError {
+  constructor() {
+    super(
+      "Cursor does not match a task in this list. Start again from the first page.",
+      "INVALID_CURSOR",
     );
   }
 }
