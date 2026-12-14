@@ -162,6 +162,7 @@ break.
 - A deferrable unique constraint on `(listId, position)`, so the database also
   rejects duplicate positions.
 - Typed errors with Neverthrow in the services.
+- Improve pre-commit git hook with adding test runner and adding github actions to run tests on PR and master
 - A `completeAllTasks` mutation.
 
 ## AI usage
