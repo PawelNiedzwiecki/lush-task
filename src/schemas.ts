@@ -39,11 +39,21 @@ export const moveTaskSchema = z.object({
   position: z.number().int().min(0),
 });
 
+// GraphQL clients may send null for an unset argument; treat it as omitted.
 export const tasksArgsSchema = z.object({
   listId: idSchema,
-  completed: z.boolean().optional(),
-  first: z.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
-  after: idSchema.optional(),
+  completed: z
+    .boolean()
+    .nullish()
+    .transform((value) => value ?? undefined),
+  first: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_PAGE_SIZE)
+    .nullish()
+    .transform((value) => value ?? DEFAULT_PAGE_SIZE),
+  after: idSchema.nullish().transform((value) => value ?? undefined),
 });
 
 export const listTasksArgsSchema = tasksArgsSchema.pick({

@@ -1,12 +1,17 @@
 {
-  "name": "Lush",
+  "name": "Lush-task",
   "type": "module",
+  "private": "true",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "tsc": "tsc --noEmit",
     "test": "vitest run",
     "check": "biome check .",
     "fix": "biome check --write .",
+    "prepare": "git config core.hooksPath .githooks",
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:seed": "tsx scripts/seed.ts",
     "db:test:migrate": "DATABASE_URL='postgresql://lush:lush@localhost:5432/lush_test?schema=public' prisma migrate deploy"
