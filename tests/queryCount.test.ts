@@ -29,7 +29,7 @@ describe("N+1", () => {
   it("uses the same number of queries for 2 lists and 20 lists", async () => {
     await createList("L0", ["x", "y"]);
     await createList("L1", ["x", "y"]);
-    await countQueries(); // warm-up, ignore
+    await countQueries(); // warm-up: keep any first-request queries out of `small`
     const small = await countQueries();
 
     for (let i = 2; i < 20; i++) await createList(`L${i}`, ["x", "y"]);

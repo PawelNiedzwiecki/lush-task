@@ -39,7 +39,7 @@ export const moveTaskSchema = z.object({
   position: z.number().int().min(0),
 });
 
-// GraphQL clients may send null for an unset argument; treat it as omitted.
+// GraphQL clients may send null for an unset argument; treat it as omitted. I added this just in. case this would happen
 export const tasksArgsSchema = z.object({
   listId: idSchema,
   completed: z
