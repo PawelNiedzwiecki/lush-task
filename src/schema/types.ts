@@ -15,7 +15,7 @@ builder.prismaObject("TaskList", {
     }),
     tasks: t.relation("tasks", {
       description:
-        "First page of tasks in list order. Use Query.tasks with `after` to read further.",
+        "First page of tasks in list order. Use `Query.tasks` with `after` to read further.",
       args: {
         completed: t.arg.boolean({
           description: "Only tasks with this completion status.",
